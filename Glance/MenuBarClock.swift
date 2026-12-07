@@ -88,13 +88,12 @@ final class MenuBarClock: NSObject, NSMenuDelegate {
         letterAnswer = Self.choiceLetter(in: text)
         if let letterAnswer, let title = timeWithLetter(letterAnswer) {
             item.button?.title = title
-            touchBar.setText(title)
         } else {
             letterAnswer = nil
             item.button?.title = shortVersion(of: text)
-            // The Touch Bar has room for a few words.
-            touchBar.setText(TouchBarClock.shortened(text))
         }
+        // The Touch Bar only ever shows answers of 3 characters or less.
+        touchBar.showAnswer(text)
         watchForOption()
     }
 
@@ -197,15 +196,15 @@ final class MenuBarClock: NSObject, NSMenuDelegate {
             // Keep the clock running while a letter sits in AM/PM.
             if let letterAnswer, let title = timeWithLetter(letterAnswer) {
                 item.button?.title = title
-                touchBar.setText(title)
             }
+            touchBar.update()
             return
         }
         answerUntil = nil
         letterAnswer = nil
+        // The Touch Bar goes back to just the time: no date, no ✎ ⋯ · ✓ marks.
+        touchBar.clearAnswer()
         let time = formatter.string(from: Date())
-        // The Touch Bar shows just the time: no ✎ ⋯ · ✓ marks.
-        touchBar.setText(time)
         item.button?.title = isListening ? time + " ✎" : isRecording ? time + " ⋯" : isThinking ? time + " ·"
             : hasLongAnswer ? time + " ✓" : time
     }
