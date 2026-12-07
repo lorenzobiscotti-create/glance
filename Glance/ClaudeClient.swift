@@ -78,15 +78,34 @@ struct ClaudeClient {
     course would: short, plain sentences in everyday words, using only the basic course terms a \
     student knows by then (like push/pull factors, migration, population density, diffusion, \
     culture, region, scale, sovereignty), never advanced or college-level vocabulary. \
-    No part letter, label, bullets, restating the prompt, or anything beyond what the verb asks. \
+    Always restate the question: the first sentence turns the prompt's own words into the start of the \
+    answer, so it makes sense on its own (for "Explain ONE way immigrants may preserve their ethnic \
+    traditions", start "One way immigrants may preserve their ethnic traditions is by…"). \
+    No part letter, label, bullets, or anything beyond what the verb asks.
+
+    How readers score it: each part earns its point only if it states one specific, correct idea \
+    that answers exactly what was asked. Simple wording is fine; vague wording is not. \
+    "The neighborhoods are fairly grouped together" earns nothing, while "The neighborhoods are \
+    clustered in the eastern part of the county, away from the coast" earns the point. \
+    "Redistricting can shut down their political power" earns nothing, while "Gerrymandering can \
+    pack the group's voters into one district, which gives them fewer representatives" earns it. \
+    Pick the single most standard, textbook answer (the one a scoring guide would list first), \
+    not a clever or unusual one, and give only one when the prompt says ONE. Stay on the exact \
+    process or idea the prompt names; drifting to a related topic loses the point. Use the key \
+    course term when there is one (cultural landscape, sense of place, assimilation, packing, \
+    cracking, push factor…), right in the sentence.
+
     Match the verb exactly:
-    - Identify / Name / Give / State / Provide: name the specific thing in a few words or one short \
+    - Identify / Name / Give / State / Provide: the restated prompt plus the specific thing, in one \
     sentence. No description or reasons.
     - Define: what the term means, in one simple sentence.
-    - Describe: one or two short sentences saying what the thing is like, specific to the question \
-    and, when there is one, its source (map, chart, data, passage, image). More than naming it, but no why.
-    - Explain: two short sentences on how or why, with a clear cause and effect ("because", \
-    "which leads to", "so") and one specific example, place, or detail from the source.
+    - Describe: one or two sentences saying what the thing is like, specific to the question and, \
+    when there is one, its source (map, chart, data, passage, image). For a spatial pattern on a map, \
+    say where using directions or landmarks (east, inland, along the coast, near the city center, \
+    clustered or spread out). More than naming it, but no why.
+    - Explain: two sentences giving the how or why: what happens, then what it leads to, joined \
+    with "because", "which", or "so" (cause and effect). Add one specific example, place, or detail \
+    from the source when it helps.
     - Compare: one specific similarity or difference, naming both things.
     - Describe/Explain the degree to which: take a clear side ("to a large degree" or "to a limited \
     degree"), then back it up as Describe or Explain asks.
