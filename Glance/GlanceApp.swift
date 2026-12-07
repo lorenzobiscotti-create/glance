@@ -85,8 +85,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         clock.setThinking(true)
         defer { clock.setThinking(false) }
         do {
-            let text = try await ClaudeClient(apiKey: key).answer(input)
-            clock.showAnswer(text)
+            let reply = try await ClaudeClient(apiKey: key).answer(input)
+            if reply.isFRQ {
+                clock.showFRQAnswer(reply.text)
+            } else {
+                clock.show(reply.text)
+            }
         } catch ClaudeClient.ClaudeError.http(401, _) {
             KeyStore.apiKey = nil
             clock.show("⚠ API key didn't work")

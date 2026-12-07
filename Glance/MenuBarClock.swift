@@ -64,15 +64,11 @@ final class MenuBarClock: NSObject, NSMenuDelegate {
         tick()
     }
 
-    /// Shows Claude's answer. One too long for the menu bar (a written FRQ response, say)
-    /// leaves the time alone and puts a small ✓ after it; click the time to read it.
-    func showAnswer(_ text: String) {
-        guard text.count > maxChars || text.contains("\n") else {
-            show(text)
-            return
-        }
+    /// Shows a written FRQ response: the time stays, with a small ✓ after it,
+    /// and clicking the time shows only the response. Other answers use `show`.
+    func showFRQAnswer(_ text: String) {
         answer = text
-        setAnswerView(text)
+        setAnswerView(text, small: true)
         hasLongAnswer = true
         answerIsLong = true
         answerUntil = nil
@@ -271,10 +267,10 @@ final class MenuBarClock: NSObject, NSMenuDelegate {
     }
 
     /// Shows the full answer as small wrapping text at the top of the menu.
-    private func setAnswerView(_ text: String) {
-        let width: CGFloat = 280
+    private func setAnswerView(_ text: String, small: Bool = false) {
+        let width: CGFloat = small ? 280 : 300
         let label = NSTextField(wrappingLabelWithString: text)
-        label.font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+        label.font = small ? NSFont.systemFont(ofSize: NSFont.smallSystemFontSize) : NSFont.menuFont(ofSize: 0)
         label.isSelectable = true
         let height = label.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: width, height: 10_000)).height ?? 20
         label.frame = NSRect(x: 14, y: 4, width: width, height: height)

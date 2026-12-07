@@ -108,8 +108,12 @@ struct ClaudeClient {
                     "type": "string",
                     "description": "Only the bare answer, in as few words as possible; for a free-response (FRQ) task verb, the written response that verb asks for. No other explanation.",
                 ],
+                "frq": [
+                    "type": "boolean",
+                    "description": "True only if this answers a free-response (FRQ) part with a task verb (Identify, Describe, Explain…); false for everything else.",
+                ],
             ],
-            "required": ["answer"],
+            "required": ["answer", "frq"],
             "additionalProperties": false,
         ] as [String: Any],
     ]
@@ -130,7 +134,10 @@ struct ClaudeClient {
         }
     }
 
-    func answer(_ input: Input) async throws -> String {
+    /// The answer, and whether Claude treated the question as an FRQ part.
+    typealias Answer = (text: String, isFRQ: Bool)
+
+    func answer(_ input: Input) async throws -> Answer {
         do {
             return try await answer(input, strictFormat: true)
         } catch ClaudeError.http(400, _) {
@@ -139,7 +146,7 @@ struct ClaudeClient {
         }
     }
 
-    private func answer(_ input: Input, strictFormat: Bool) async throws -> String {
+    private func answer(_ input: Input, strictFormat: Bool) async throws -> Answer {
         var request = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
         request.httpMethod = "POST"
         request.timeoutInterval = 60
@@ -204,7 +211,7 @@ struct ClaudeClient {
         let answer = (reply?["answer"] as? String ?? text.split(separator: "\n").first.map(String.init) ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !answer.isEmpty else { throw ClaudeError.empty }
-        return answer
+        return (answer, reply?["frq"] as? Bool ?? false)
     }
 
     private static func imageBlock(_ png: Data) -> [String: Any] {
