@@ -28,6 +28,8 @@ final class MenuBarClock: NSObject, NSMenuDelegate {
     private var isRecording = false
     /// A long answer is waiting to be read: ✓ after the time until the menu is opened.
     private var hasLongAnswer = false
+    /// The latest answer is a long one (an FRQ response): the menu shows only it.
+    private var answerIsLong = false
 
     init(onToggleWatching: @escaping (Bool) -> Void, onCheckForUpdates: @escaping () -> Void) {
         self.onToggleWatching = onToggleWatching
@@ -72,6 +74,7 @@ final class MenuBarClock: NSObject, NSMenuDelegate {
         answer = text
         setAnswerView(text)
         hasLongAnswer = true
+        answerIsLong = true
         answerUntil = nil
         letterAnswer = nil
         tick()
@@ -80,6 +83,7 @@ final class MenuBarClock: NSObject, NSMenuDelegate {
     func show(_ text: String) {
         answer = text
         hasLongAnswer = false
+        answerIsLong = false
         setAnswerView(text)
         answerUntil = Date().addingTimeInterval(answerSeconds)
         // A multiple-choice letter goes inside AM/PM ("7:51 PBM") so the time stays.
@@ -257,6 +261,12 @@ final class MenuBarClock: NSObject, NSMenuDelegate {
         MainActor.assumeIsolated {
             self.hasLongAnswer = false
             self.tick()
+            // A long answer opens on its own, with nothing under it;
+            // holding ⌥ Option while clicking brings back the whole menu.
+            let onlyAnswer = self.answerIsLong && !Self.isOptionDown
+            for item in menu.items where item !== self.answerItem {
+                item.isHidden = onlyAnswer || (item === self.copyItem && self.answer == nil)
+            }
         }
     }
 
