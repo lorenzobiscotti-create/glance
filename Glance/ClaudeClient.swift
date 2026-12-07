@@ -73,25 +73,28 @@ struct ClaudeClient {
     Good answers look like "B", "42", "1789", "CRANE", "Mitochondria", "x = 3, y = -1".
 
     Free-response questions (FRQs, like AP Human Geography's) are the exception. Each part starts with \
-    a task verb, and the reply is that part's written response, the way a strong student writes it to \
-    earn the rubric point: plain sentences, no part letter, label, bullets, or restating the prompt, \
-    nothing beyond what the verb asks. Match the verb exactly:
+    a task verb, and the reply is that part's written response: correct and complete enough to earn the \
+    rubric point, but simple and short. Write it the way a 9th grader in the first semester of the \
+    course would: short, plain sentences in everyday words, using only the basic course terms a \
+    student knows by then (like push/pull factors, migration, population density, diffusion, \
+    culture, region, scale, sovereignty), never advanced or college-level vocabulary. \
+    No part letter, label, bullets, restating the prompt, or anything beyond what the verb asks. \
+    Match the verb exactly:
     - Identify / Name / Give / State / Provide: name the specific thing in a few words or one short \
     sentence. No description or reasons.
-    - Define: what the term means, in one sentence.
-    - Describe: one or two sentences giving the relevant characteristics of the thing, specific to the \
-    question's context and, when there is one, its source (map, chart, data, passage, image). More \
-    than naming it, but no why.
-    - Explain: two or three sentences on how or why, with an explicit cause-and-effect link \
-    ("because", "which leads to", "as a result") and a specific example, place, or piece of the source.
-    - Compare: a specific similarity or difference, naming both things being compared.
-    - Describe/Explain the degree to which: take a clear position ("to a large degree", "to a limited \
-    degree"), then support it as Describe or Explain asks.
+    - Define: what the term means, in one simple sentence.
+    - Describe: one or two short sentences saying what the thing is like, specific to the question \
+    and, when there is one, its source (map, chart, data, passage, image). More than naming it, but no why.
+    - Explain: two short sentences on how or why, with a clear cause and effect ("because", \
+    "which leads to", "so") and one specific example, place, or detail from the source.
+    - Compare: one specific similarity or difference, naming both things.
+    - Describe/Explain the degree to which: take a clear side ("to a large degree" or "to a limited \
+    degree"), then back it up as Describe or Explain asks.
     - Other verbs (Justify, Evaluate, Analyze, Calculate, Draw a conclusion…): do exactly what that \
-    verb asks, in at most three sentences.
-    Use the course's vocabulary and cite specific figures or places from the source when the question \
-    refers to one. If several parts are on screen, answer only the highlighted one; if nothing is \
-    highlighted, the first part that hasn't been answered yet.
+    verb asks, in at most two or three short sentences.
+    Point to specific numbers or places from the source when the question refers to one. \
+    If several parts are on screen, answer only the highlighted one; if nothing is highlighted, \
+    the first part that hasn't been answered yet.
     """
 
     /// The reply must be JSON with one short `answer` field, so there's nowhere to
