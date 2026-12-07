@@ -31,7 +31,9 @@ Glance updates itself after that. It checks every 30 minutes and when the Mac wa
    To pick out one spot instead, press **⌃⇧⌘4** (Control + Shift + Command + 4) and drag a box.
 2. A small `·` after the time means it's thinking.
 3. The answer replaces the time for 6 seconds (a lone letter like B sits inside AM/PM instead: `7:51 PBM`) (press **⌥ Option** to hide it sooner).
-   Click the time to see all of it.
+   Click the time to see all of it. An answer too long for the menu bar (like a written FRQ
+   response: highlight the part, e.g. "B. Explain…", then tap ⌘) leaves the time alone and puts a
+   small `✓` after it instead; click the time to read it.
 
 Turn **Answer Screenshots** off in Glance's menu to pause it.
 To change the key, copy the new one and click **Use Copied API Key**.

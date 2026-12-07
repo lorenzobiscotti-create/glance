@@ -3,7 +3,7 @@ import AppKit
 /// A menu bar item that shows the time like the system clock, and briefly
 /// swaps to the latest answer. Clicking it shows the full answer.
 @MainActor
-final class MenuBarClock: NSObject {
+final class MenuBarClock: NSObject, NSMenuDelegate {
     /// How long an answer stays in the menu bar before the time comes back.
     var answerSeconds: TimeInterval = 6
     /// Longest answer shown in the menu bar; longer ones are cut with "…".
@@ -26,6 +26,8 @@ final class MenuBarClock: NSObject {
     private var isThinking = false
     private var isListening = false
     private var isRecording = false
+    /// A long answer is waiting to be read: ✓ after the time until the menu is opened.
+    private var hasLongAnswer = false
 
     init(onToggleWatching: @escaping (Bool) -> Void, onCheckForUpdates: @escaping () -> Void) {
         self.onToggleWatching = onToggleWatching
@@ -60,8 +62,24 @@ final class MenuBarClock: NSObject {
         tick()
     }
 
+    /// Shows Claude's answer. One too long for the menu bar (a written FRQ response, say)
+    /// leaves the time alone and puts a small ✓ after it; click the time to read it.
+    func showAnswer(_ text: String) {
+        guard text.count > maxChars || text.contains("\n") else {
+            show(text)
+            return
+        }
+        answer = text
+        setAnswerView(text)
+        hasLongAnswer = true
+        answerUntil = nil
+        letterAnswer = nil
+        tick()
+    }
+
     func show(_ text: String) {
         answer = text
+        hasLongAnswer = false
         setAnswerView(text)
         answerUntil = Date().addingTimeInterval(answerSeconds)
         // A multiple-choice letter goes inside AM/PM ("7:51 PBM") so the time stays.
@@ -180,7 +198,8 @@ final class MenuBarClock: NSObject {
         answerUntil = nil
         letterAnswer = nil
         let time = formatter.string(from: Date())
-        item.button?.title = isListening ? time + " ✎" : isRecording ? time + " ⋯" : isThinking ? time + " ·" : time
+        item.button?.title = isListening ? time + " ✎" : isRecording ? time + " ⋯" : isThinking ? time + " ·"
+            : hasLongAnswer ? time + " ✓" : time
     }
 
     /// The first line of the answer, cut to fit the menu bar.
@@ -229,14 +248,23 @@ final class MenuBarClock: NSObject {
         menu.addItem(update)
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit Glance", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.delegate = self
         item.menu = menu
     }
 
-    /// Shows the full answer as wrapping text at the top of the menu.
+    /// Opening the menu counts as reading the answer, so the ✓ goes away.
+    nonisolated func menuWillOpen(_ menu: NSMenu) {
+        MainActor.assumeIsolated {
+            self.hasLongAnswer = false
+            self.tick()
+        }
+    }
+
+    /// Shows the full answer as small wrapping text at the top of the menu.
     private func setAnswerView(_ text: String) {
-        let width: CGFloat = 300
+        let width: CGFloat = 280
         let label = NSTextField(wrappingLabelWithString: text)
-        label.font = NSFont.menuFont(ofSize: 0)
+        label.font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
         label.isSelectable = true
         let height = label.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: width, height: 10_000)).height ?? 20
         label.frame = NSRect(x: 14, y: 4, width: width, height: height)

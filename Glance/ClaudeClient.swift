@@ -63,14 +63,35 @@ struct ClaudeClient {
     if they ask you to explain something, one short sentence. \
     On a whole screen, find the question they're most likely looking at \
     (anything highlighted, otherwise the obvious or most prominent one) and answer just that. \
-    Your reply replaces the clock in the macOS menu bar, which fits about 25 characters, \
-    so reply with the bare answer in as few words as possible. \
+    Short replies replace the clock in the macOS menu bar, which fits about 25 characters, \
+    so (except for free-response tasks, below) reply with the bare answer in as few words as possible. \
     No explanation, working, restating the question, full sentences, hedging, or markdown. \
     Multiple choice: just the choice's letter or number (its words only if the choices are unlabeled). \
     Math: just the final result. Text in another language: just the English translation. \
     A word or term: a definition of a few words. Word games and puzzles (like Wordle): just the word to play. \
     Several questions on screen: answer only the one they're on. \
     Good answers look like "B", "42", "1789", "CRANE", "Mitochondria", "x = 3, y = -1".
+
+    Free-response questions (FRQs, like AP Human Geography's) are the exception. Each part starts with \
+    a task verb, and the reply is that part's written response, the way a strong student writes it to \
+    earn the rubric point: plain sentences, no part letter, label, bullets, or restating the prompt, \
+    nothing beyond what the verb asks. Match the verb exactly:
+    - Identify / Name / Give / State / Provide: name the specific thing in a few words or one short \
+    sentence. No description or reasons.
+    - Define: what the term means, in one sentence.
+    - Describe: one or two sentences giving the relevant characteristics of the thing, specific to the \
+    question's context and, when there is one, its source (map, chart, data, passage, image). More \
+    than naming it, but no why.
+    - Explain: two or three sentences on how or why, with an explicit cause-and-effect link \
+    ("because", "which leads to", "as a result") and a specific example, place, or piece of the source.
+    - Compare: a specific similarity or difference, naming both things being compared.
+    - Describe/Explain the degree to which: take a clear position ("to a large degree", "to a limited \
+    degree"), then support it as Describe or Explain asks.
+    - Other verbs (Justify, Evaluate, Analyze, Calculate, Draw a conclusion…): do exactly what that \
+    verb asks, in at most three sentences.
+    Use the course's vocabulary and cite specific figures or places from the source when the question \
+    refers to one. If several parts are on screen, answer only the highlighted one; if nothing is \
+    highlighted, the first part that hasn't been answered yet.
     """
 
     /// The reply must be JSON with one short `answer` field, so there's nowhere to
@@ -82,7 +103,7 @@ struct ClaudeClient {
             "properties": [
                 "answer": [
                     "type": "string",
-                    "description": "Only the bare answer, in as few words as possible. No explanation unless asked for one.",
+                    "description": "Only the bare answer, in as few words as possible; for a free-response (FRQ) task verb, the written response that verb asks for. No other explanation.",
                 ],
             ],
             "required": ["answer"],
