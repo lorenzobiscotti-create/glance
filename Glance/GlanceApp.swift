@@ -66,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         )
         watcher.onRecordingChanged = { [weak self] recording in self?.clock.setRecording(recording) }
-        watcher.onNoScreenshot ={ [weak self] in self?.clock.show("⚠ Couldn't screenshot the screen") }
+        watcher.onNoScreenshot = { [weak self] in self?.clock.show("⚠ Couldn't screenshot the screen") }
         // With no key saved yet, copying one is enough.
         watcher.onTextCopied = { [weak self] in
             guard let self, KeyStore.apiKey == nil else { return }
