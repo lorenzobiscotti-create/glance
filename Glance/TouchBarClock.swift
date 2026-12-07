@@ -1,9 +1,8 @@
 import AppKit
 
-/// Puts a plain clock ("7:51 PM", no date) in the Touch Bar's Control Strip on
-/// MacBook Pros that have one. Only tiny answers (3 characters at most) ever show
-/// there: choice letters go inside AM/PM ("7:51 PBM", "7:51 PACM"), anything else
-/// that short ("42") replaces the time. Longer answers leave the time alone.
+/// A small slot in the Touch Bar's Control Strip on MacBook Pros that have one.
+/// It's blank, and only shows tiny answers (3 characters at most): "B", "AC", "42".
+/// Longer answers leave it blank. (The slot is only about 3 characters wide.)
 /// An app can only stay on the Touch Bar from the background through Apple's private
 /// DFRFoundation calls, so each one is looked up first and skipped quietly if missing.
 @MainActor
@@ -14,13 +13,11 @@ final class TouchBarClock {
 
     private let label = NSTextField(labelWithString: "")
     private let item = NSCustomTouchBarItem(identifier: TouchBarClock.identifier)
-    private let formatter = DateFormatter()
     private var shownWidth: CGFloat = 0
     /// The answer being shown, already cut down; nil shows just the time.
     private var answer: (text: String, isLetters: Bool)?
 
     init() {
-        formatter.setLocalizedDateFormatFromTemplate("j:mm")
         label.font = NSFont.monospacedDigitSystemFont(ofSize: 15, weight: .regular)
         label.textColor = .white
         label.alignment = .center
@@ -48,18 +45,9 @@ final class TouchBarClock {
         update()
     }
 
-    /// Redraws with the current time (called every second).
+    /// Shows the tiny answer, or nothing.
     func update() {
-        let time = formatter.string(from: Date())
-        guard let answer else {
-            setText(time)
-            return
-        }
-        if answer.isLetters, let withLetters = insert(answer.text, intoAMPMOf: time) {
-            setText(withLetters)
-        } else {
-            setText(answer.text)
-        }
+        setText(answer?.text ?? "")
     }
 
     /// "B", "b)", "(C)", "A, C", "ACD" count as choice letters; "42", "x=3" or "yes"
@@ -75,16 +63,6 @@ final class TouchBarClock {
             return (bare.uppercased(), true)
         }
         return (trimmed.count <= maxAnswerLength ? trimmed : bare, false)
-    }
-
-    /// "7:51 PM" + "B" → "7:51 PBM". Nil on a 24-hour clock.
-    private func insert(_ letters: String, intoAMPMOf time: String) -> String? {
-        for symbol in [formatter.pmSymbol ?? "", formatter.amSymbol ?? ""] {
-            guard symbol.count >= 2, let range = time.range(of: symbol) else { continue }
-            let afterFirst = time.index(after: range.lowerBound)
-            return String(time[..<afterFirst]) + letters + String(time[afterFirst...])
-        }
-        return nil
     }
 
     private func setText(_ text: String) {
