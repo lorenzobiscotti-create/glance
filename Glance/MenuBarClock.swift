@@ -10,6 +10,8 @@ final class MenuBarClock: NSObject, NSMenuDelegate {
     var maxChars = 28
 
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    /// The same clock on the Touch Bar, for MacBook Pros that have one.
+    private let touchBar = TouchBarClock()
     private let formatter = DateFormatter()
     private let answerItem = NSMenuItem()
     private let copyItem = NSMenuItem(title: "Copy Answer", action: #selector(copyAnswer), keyEquivalent: "")
@@ -86,9 +88,12 @@ final class MenuBarClock: NSObject, NSMenuDelegate {
         letterAnswer = Self.choiceLetter(in: text)
         if let letterAnswer, let title = timeWithLetter(letterAnswer) {
             item.button?.title = title
+            touchBar.setText(title)
         } else {
             letterAnswer = nil
             item.button?.title = shortVersion(of: text)
+            // The Touch Bar has room for a few words.
+            touchBar.setText(TouchBarClock.shortened(text))
         }
         watchForOption()
     }
@@ -192,12 +197,15 @@ final class MenuBarClock: NSObject, NSMenuDelegate {
             // Keep the clock running while a letter sits in AM/PM.
             if let letterAnswer, let title = timeWithLetter(letterAnswer) {
                 item.button?.title = title
+                touchBar.setText(title)
             }
             return
         }
         answerUntil = nil
         letterAnswer = nil
         let time = formatter.string(from: Date())
+        // The Touch Bar shows just the time: no ✎ ⋯ · ✓ marks.
+        touchBar.setText(time)
         item.button?.title = isListening ? time + " ✎" : isRecording ? time + " ⋯" : isThinking ? time + " ·"
             : hasLongAnswer ? time + " ✓" : time
     }
