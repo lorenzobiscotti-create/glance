@@ -19,16 +19,18 @@ Glance updates itself after that. It checks every 30 minutes and when the Mac wa
 
 ## Use
 
-1. Tap **⌘ twice** quickly. Glance screenshots your whole screen and Claude answers the
+1. Tap **⌘ once**. Glance screenshots your whole screen and Claude answers the
    question on it (if you highlighted something, it answers that).
    The first time, macOS asks to let Glance use Accessibility (so it can take the screenshot):
    click **Open System Settings** and turn **Glance** on.
+   Question too long to fit? **Tap ⌘ twice**, then scroll through all of it: Glance keeps
+   screenshotting for 3 seconds (a small `⋯` appears after the time), then answers.
    **Tap ⌘ three times** to ask anything: type your question (nothing shows, a small ✎ appears
    after the time) and press **Return**. A screenshot goes along, in case you mean something on screen.
    **Esc** or a click cancels.
    To pick out one spot instead, press **⌃⇧⌘4** (Control + Shift + Command + 4) and drag a box.
 2. A small `·` after the time means it's thinking.
-3. The answer replaces the time for 6 seconds (press **⌥ Option** to hide it sooner).
+3. The answer replaces the time for 6 seconds (a lone letter like B sits inside AM/PM instead: `7:51 PBM`) (press **⌥ Option** to hide it sooner).
    Click the time to see all of it.
 
 Turn **Answer Screenshots** off in Glance's menu to pause it.

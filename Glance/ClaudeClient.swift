@@ -33,8 +33,10 @@ struct ClaudeClient {
 
     enum Input {
         case image(Data)
-        /// A screenshot of the whole screen, taken on a double tap of ⌘.
+        /// A screenshot of the whole screen, taken on a single tap of ⌘.
         case screen(Data)
+        /// Screenshots taken over 3 seconds after a double tap of ⌘, while scrolling a long question.
+        case screens([Data])
         /// Something typed after a triple tap of ⌘, with the screen in case it's about it.
         case question(String, screen: Data?)
     }
@@ -54,7 +56,8 @@ struct ClaudeClient {
     }
 
     private static let systemPrompt = """
-    The user sent a screenshot (a region they picked out or their whole screen) or typed a question. \
+    The user sent a screenshot (a region they picked out or their whole screen), several screenshots \
+    taken while scrolling through one long question, or typed a question. \
     A typed question comes with their screen, which matters only if the question refers to it. \
     For a typed question or request, give the shortest complete answer; \
     if they ask you to explain something, one short sentence. \
@@ -128,6 +131,12 @@ struct ClaudeClient {
             content = [Self.imageBlock(png), ["type": "text", "text": "Answer what's in this screenshot."]]
         case .screen(let png):
             content = [Self.imageBlock(png), ["type": "text", "text": "This is my whole screen. Answer the question I'm looking at."]]
+        case .screens(let pngs):
+            content = pngs.map(Self.imageBlock) + [["type": "text", "text": """
+                These are screenshots of my whole screen, in order, taken while I scrolled through \
+                one question too long to fit on screen. Put the parts together (the question, then all \
+                its answer choices) and answer that one question.
+                """]]
         case .question(let text, let screen?):
             content = [Self.imageBlock(screen), ["type": "text", "text": "My screen is attached in case this is about something on it.\n\n\(text)"]]
         case .question(let text, nil):

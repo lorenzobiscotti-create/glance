@@ -1,17 +1,16 @@
 import AppKit
 
-/// Spots ⌘ tapped two or three times quickly on its own, with no other key,
-/// modifier or click in between. It polls the keyboard state, which needs no permission.
+/// Spots ⌘ tapped once, twice or three times quickly on its own, with no other key,
+/// modifier, click or scroll in between. It polls the keyboard state, which needs no permission.
 @MainActor
 final class CommandTapWatcher {
     /// Longest ⌘ can be held and still count as a tap.
     private static let maxHold: TimeInterval = 0.35
     /// Longest from letting go of one tap to pressing the next.
     private static let maxGap: TimeInterval = 0.3
-    /// How long after a double tap to wait for a third before acting on it.
-    private static let tripleWait: TimeInterval = 0.3
     private static let otherModifiers: CGEventFlags = [.maskShift, .maskControl, .maskAlternate, .maskSecondaryFn]
 
+    private let onSingleTap: () -> Void
     private let onDoubleTap: () -> Void
     private let onTripleTap: () -> Void
     private var timer: Timer?
@@ -21,7 +20,8 @@ final class CommandTapWatcher {
     private var firstTapAt = Date.distantPast
     private var lastReleaseAt = Date.distantPast
 
-    init(onDoubleTap: @escaping () -> Void, onTripleTap: @escaping () -> Void) {
+    init(onSingleTap: @escaping () -> Void, onDoubleTap: @escaping () -> Void, onTripleTap: @escaping () -> Void) {
+        self.onSingleTap = onSingleTap
         self.onDoubleTap = onDoubleTap
         self.onTripleTap = onTripleTap
         // Checked often enough to catch a quick tap.
@@ -45,10 +45,13 @@ final class CommandTapWatcher {
         if let pressed = pressedAt {
             pressedAt = nil
             tapReleased(pressedAt: pressed, now: now)
-        } else if tapCount == 2, now.timeIntervalSince(lastReleaseAt) > Self.tripleWait {
-            // No third tap came.
+        } else if tapCount > 0, now.timeIntervalSince(lastReleaseAt) > Self.maxGap {
+            // No further tap came: act on the taps so far.
+            let count = tapCount
             tapCount = 0
-            onDoubleTap()
+            // Anything pressed since the last tap (⌘ then a click, say) cancels it.
+            guard !somethingPressed(since: lastReleaseAt, now: now) else { return }
+            count == 1 ? onSingleTap() : onDoubleTap()
         }
     }
 
@@ -73,10 +76,10 @@ final class CommandTapWatcher {
         }
     }
 
-    /// Whether a key or mouse button went down since `start` (⌘C, ⌘Tab, ⌘-click…).
+    /// Whether a key, mouse button or scroll happened since `start` (⌘C, ⌘Tab, ⌘-click…).
     private func somethingPressed(since start: Date, now: Date) -> Bool {
         let elapsed = now.timeIntervalSince(start)
-        return [CGEventType.keyDown, .leftMouseDown, .rightMouseDown].contains {
+        return [CGEventType.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel].contains {
             CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) < elapsed
         }
     }

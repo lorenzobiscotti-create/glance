@@ -24,6 +24,17 @@ final class ClipboardWatcher {
     private var question: String?
     private var timer: Timer?
 
+    /// Called when a double-tap recording starts and stops.
+    var onRecordingChanged: ((Bool) -> Void)?
+    /// Shortest time between screenshots while recording.
+    private static let recordingInterval: TimeInterval = 0.5
+    /// Screenshots so far while recording; nil when not recording.
+    private var recording: [Data]?
+    private var recordingEnds = Date.distantPast
+    private var shotTakenAt = Date.distantPast
+    private var shotPending = false
+    var isRecording: Bool { recording != nil }
+
     init(onInput: @escaping (ClaudeClient.Input) -> Void) {
         self.onInput = onInput
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
@@ -36,20 +47,82 @@ final class ClipboardWatcher {
     /// copies the whole screen, so it needs no screen recording permission.
     /// Returns false until Glance is allowed in Accessibility, which macOS asks for here.
     func answerScreen(question: String? = nil) -> Bool {
-        let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
-        guard AXIsProcessTrustedWithOptions(options) else { return false }
+        guard recording == nil, Self.isTrusted else { return false }
         self.question = question
+        Self.pressScreenshotKeys()
+        screenshotUntil = Date().addingTimeInterval(Self.screenshotWindow)
+        return true
+    }
+
+    /// Keeps screenshotting the screen for `seconds` while you scroll through a long
+    /// question, then sends every different shot together to be answered as one question.
+    func recordScreen(seconds: TimeInterval = 3) -> Bool {
+        guard recording == nil, Self.isTrusted else { return false }
+        question = nil
+        screenshotUntil = nil
+        recording = []
+        recordingEnds = Date().addingTimeInterval(seconds)
+        onRecordingChanged?(true)
+        takeRecordingShot()
+        return true
+    }
+
+    /// Glance needs Accessibility to press keys; macOS asks for it here.
+    private static var isTrusted: Bool {
+        AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+    }
+
+    private static func pressScreenshotKeys() {
         let source = CGEventSource(stateID: .combinedSessionState)
         for keyDown in [true, false] {
             let event = CGEvent(keyboardEventSource: source, virtualKey: Self.threeKey, keyDown: keyDown)
             event?.flags = [.maskControl, .maskShift, .maskCommand]
             event?.post(tap: .cghidEventTap)
         }
-        screenshotUntil = Date().addingTimeInterval(Self.screenshotWindow)
-        return true
+    }
+
+    private func takeRecordingShot() {
+        Self.pressScreenshotKeys()
+        shotTakenAt = Date()
+        shotPending = true
+    }
+
+    /// One screenshot at a time, a new one as soon as the last has landed (at most
+    /// every `recordingInterval`), then a wait for the last one before sending.
+    private func checkRecording() {
+        let pasteboard = NSPasteboard.general
+        let now = Date()
+        if pasteboard.changeCount != lastChange {
+            lastChange = pasteboard.changeCount
+            shotPending = false
+            if pasteboard.availableType(from: [.fileURL]) == nil,
+               let image = NSImage(pasteboard: pasteboard), let png = Self.png(from: image),
+               png != recording?.last {
+                recording?.append(png)
+            }
+        }
+        if now < recordingEnds {
+            if !shotPending && now.timeIntervalSince(shotTakenAt) >= Self.recordingInterval {
+                takeRecordingShot()
+            }
+            return
+        }
+        guard !shotPending || now.timeIntervalSince(shotTakenAt) > Self.screenshotWindow else { return }
+        let shots = recording ?? []
+        recording = nil
+        onRecordingChanged?(false)
+        switch shots.count {
+        case 0: onNoScreenshot?()
+        case 1: onInput(.screen(shots[0]))
+        default: onInput(.screens(shots))
+        }
     }
 
     private func check() {
+        if recording != nil {
+            checkRecording()
+            return
+        }
         let pasteboard = NSPasteboard.general
         guard pasteboard.changeCount != lastChange else {
             if let until = screenshotUntil, Date() > until {

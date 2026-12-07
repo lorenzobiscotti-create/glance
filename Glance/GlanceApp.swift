@@ -42,23 +42,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             },
             onListeningChanged: { [weak self] listening in self?.clock.setListening(listening) }
         )
-        // Double-tapping ⌘ answers whatever question is on screen;
-        // triple-tapping it answers what you type next.
+        // Tapping ⌘ once answers whatever question is on screen; twice keeps
+        // screenshotting for 3 seconds while you scroll a long question, then answers it;
+        // three times answers what you type next.
         commandTaps = CommandTapWatcher(
-            onDoubleTap: { [weak self] in
-                guard let self, self.watcher.isEnabled, !self.typed.isListening else { return }
+            onSingleTap: { [weak self] in
+                guard let self, self.watcher.isEnabled, !self.typed.isListening, !self.watcher.isRecording else { return }
                 if !self.watcher.answerScreen() {
                     self.clock.show("⚠ Allow Glance in Accessibility")
                 }
             },
+            onDoubleTap: { [weak self] in
+                guard let self, self.watcher.isEnabled, !self.typed.isListening, !self.watcher.isRecording else { return }
+                if !self.watcher.recordScreen(seconds: 3) {
+                    self.clock.show("⚠ Allow Glance in Accessibility")
+                }
+            },
             onTripleTap: { [weak self] in
-                guard let self, self.watcher.isEnabled, !self.typed.isListening else { return }
+                guard let self, self.watcher.isEnabled, !self.typed.isListening, !self.watcher.isRecording else { return }
                 if !self.typed.start() {
                     self.clock.show("⚠ Allow Glance in Accessibility")
                 }
             }
         )
-        watcher.onNoScreenshot = { [weak self] in self?.clock.show("⚠ Couldn't screenshot the screen") }
+        watcher.onRecordingChanged = { [weak self] recording in self?.clock.setRecording(recording) }
+        watcher.onNoScreenshot ={ [weak self] in self?.clock.show("⚠ Couldn't screenshot the screen") }
         // With no key saved yet, copying one is enough.
         watcher.onTextCopied = { [weak self] in
             guard let self, KeyStore.apiKey == nil else { return }

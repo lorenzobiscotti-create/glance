@@ -25,6 +25,7 @@ final class MenuBarClock: NSObject {
     private var letterAnswer: String?
     private var isThinking = false
     private var isListening = false
+    private var isRecording = false
 
     init(onToggleWatching: @escaping (Bool) -> Void, onCheckForUpdates: @escaping () -> Void) {
         self.onToggleWatching = onToggleWatching
@@ -49,6 +50,13 @@ final class MenuBarClock: NSObject {
     func setListening(_ listening: Bool) {
         isListening = listening
         if listening { answerUntil = nil }
+        tick()
+    }
+
+    /// A small ⋯ after the time while a double tap is screenshotting for 3 seconds.
+    func setRecording(_ recording: Bool) {
+        isRecording = recording
+        if recording { answerUntil = nil }
         tick()
     }
 
@@ -172,7 +180,7 @@ final class MenuBarClock: NSObject {
         answerUntil = nil
         letterAnswer = nil
         let time = formatter.string(from: Date())
-        item.button?.title = isListening ? time + " ✎" : isThinking ? time + " ·" : time
+        item.button?.title = isListening ? time + " ✎" : isRecording ? time + " ⋯" : isThinking ? time + " ·" : time
     }
 
     /// The first line of the answer, cut to fit the menu bar.
