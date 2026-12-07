@@ -21,6 +21,8 @@ final class MenuBarClock: NSObject {
     private var optionWasDown = false
     private var answer: String?
     private var answerUntil: Date?
+    /// Set while a multiple-choice letter is showing inside AM/PM.
+    private var letterAnswer: String?
     private var isThinking = false
     private var isListening = false
 
@@ -54,8 +56,35 @@ final class MenuBarClock: NSObject {
         answer = text
         setAnswerView(text)
         answerUntil = Date().addingTimeInterval(answerSeconds)
-        item.button?.title = shortVersion(of: text)
+        // A multiple-choice letter goes inside AM/PM ("7:51 PBM") so the time stays.
+        letterAnswer = Self.choiceLetter(in: text)
+        if let letterAnswer, let title = timeWithLetter(letterAnswer) {
+            item.button?.title = title
+        } else {
+            letterAnswer = nil
+            item.button?.title = shortVersion(of: text)
+        }
         watchForOption()
+    }
+
+    /// The letter if the answer is just a multiple-choice letter, like "B", "b)", "(C)" or "D.".
+    static func choiceLetter(in text: String) -> String? {
+        let bare = text.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "()[].:")))
+        guard bare.count == 1, let c = bare.first, c.isASCII, c.isLetter else { return nil }
+        return bare.uppercased()
+    }
+
+    /// The current time with the letter between the two letters of AM/PM,
+    /// or nil if the clock has no AM/PM (24-hour time).
+    private func timeWithLetter(_ letter: String) -> String? {
+        let time = formatter.string(from: Date())
+        let symbols: [String] = [formatter.pmSymbol ?? "", formatter.amSymbol ?? ""]
+        for symbol in symbols {
+            guard symbol.count >= 2, let range = time.range(of: symbol) else { continue }
+            let afterFirst = time.index(after: range.lowerBound)
+            return String(time[..<afterFirst]) + letter + String(time[afterFirst...])
+        }
+        return nil
     }
 
     /// Pressing ⌥ Option brings the time back straight away. Polling the key
@@ -133,8 +162,15 @@ final class MenuBarClock: NSObject {
     }
 
     private func tick() {
-        if let answerUntil, Date() < answerUntil { return }
+        if let answerUntil, Date() < answerUntil {
+            // Keep the clock running while a letter sits in AM/PM.
+            if let letterAnswer, let title = timeWithLetter(letterAnswer) {
+                item.button?.title = title
+            }
+            return
+        }
         answerUntil = nil
+        letterAnswer = nil
         let time = formatter.string(from: Date())
         item.button?.title = isListening ? time + " ✎" : isThinking ? time + " ·" : time
     }
@@ -159,12 +195,6 @@ final class MenuBarClock: NSObject {
         watch.target = self
         watch.state = .on
         menu.addItem(watch)
-        for tip in ["Tap ⌘ twice to answer what's on screen", "Tap ⌘ 3 times, type, Return to ask anything",
-                    "Or ⌃⇧⌘4, then drag a box", "⌥ Option hides the answer"] {
-            let hint = NSMenuItem(title: tip, action: nil, keyEquivalent: "")
-            hint.isEnabled = false
-            menu.addItem(hint)
-        }
         menu.addItem(.separator())
         for model in ClaudeClient.Model.allCases {
             let choice = NSMenuItem(title: model.menuTitle, action: #selector(chooseModel(_:)), keyEquivalent: "")
