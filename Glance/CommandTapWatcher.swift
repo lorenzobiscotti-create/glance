@@ -1,6 +1,6 @@
 import AppKit
 
-/// Spots ⌘ tapped once, twice or three times quickly on its own, with no other key,
+/// Spots ⌘ tapped once or three times quickly on its own, with no other key,
 /// modifier, click or scroll in between. It polls the keyboard state, which needs no permission.
 @MainActor
 final class CommandTapWatcher {
@@ -11,7 +11,6 @@ final class CommandTapWatcher {
     private static let otherModifiers: CGEventFlags = [.maskShift, .maskControl, .maskAlternate, .maskSecondaryFn]
 
     private let onSingleTap: () -> Void
-    private let onDoubleTap: () -> Void
     private let onTripleTap: () -> Void
     private var timer: Timer?
     private var pressedAt: Date?
@@ -20,9 +19,8 @@ final class CommandTapWatcher {
     private var firstTapAt = Date.distantPast
     private var lastReleaseAt = Date.distantPast
 
-    init(onSingleTap: @escaping () -> Void, onDoubleTap: @escaping () -> Void, onTripleTap: @escaping () -> Void) {
+    init(onSingleTap: @escaping () -> Void, onTripleTap: @escaping () -> Void) {
         self.onSingleTap = onSingleTap
-        self.onDoubleTap = onDoubleTap
         self.onTripleTap = onTripleTap
         // Checked often enough to catch a quick tap.
         timer = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { [weak self] _ in
@@ -51,7 +49,8 @@ final class CommandTapWatcher {
             tapCount = 0
             // Anything pressed since the last tap (⌘ then a click, say) cancels it.
             guard !somethingPressed(since: lastReleaseAt, now: now) else { return }
-            count == 1 ? onSingleTap() : onDoubleTap()
+            // Two taps do nothing.
+            if count == 1 { onSingleTap() }
         }
     }
 

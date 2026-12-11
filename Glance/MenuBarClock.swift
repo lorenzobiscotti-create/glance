@@ -1,13 +1,12 @@
 import AppKit
 
-/// A menu bar item that shows the time like the system clock, and briefly
-/// swaps to the latest answer. Clicking it shows the full answer.
+/// A menu bar item that shows the time like the system clock. A multiple-choice
+/// letter briefly sits inside AM/PM ("7:51 PBM"); anything else only shows
+/// when the time is clicked.
 @MainActor
 final class MenuBarClock: NSObject, NSMenuDelegate {
-    /// How long an answer stays in the menu bar before the time comes back.
+    /// How long a letter stays inside AM/PM before the plain time comes back.
     var answerSeconds: TimeInterval = 6
-    /// Longest answer shown in the menu bar; longer ones are cut with "…".
-    var maxChars = 28
 
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     /// The same clock on the Touch Bar, for MacBook Pros that have one.
@@ -23,15 +22,10 @@ final class MenuBarClock: NSObject, NSMenuDelegate {
     private var optionWasDown = false
     private var answer: String?
     private var answerUntil: Date?
-    /// Set while a multiple-choice letter is showing inside AM/PM.
+    /// Set while multiple-choice letters are showing inside AM/PM.
     private var letterAnswer: String?
     private var isThinking = false
     private var isListening = false
-    private var isRecording = false
-    /// A long answer is waiting to be read: ✓ after the time until the menu is opened.
-    private var hasLongAnswer = false
-    /// The latest answer is a long one (an FRQ response): the menu shows only it.
-    private var answerIsLong = false
 
     init(onToggleWatching: @escaping (Bool) -> Void, onCheckForUpdates: @escaping () -> Void) {
         self.onToggleWatching = onToggleWatching
@@ -59,49 +53,40 @@ final class MenuBarClock: NSObject, NSMenuDelegate {
         tick()
     }
 
-    /// A small ⋯ after the time while a double tap is screenshotting for 3 seconds.
-    func setRecording(_ recording: Bool) {
-        isRecording = recording
-        if recording { answerUntil = nil }
-        tick()
-    }
-
-    /// Shows a written FRQ response: the time stays, with a small ✓ after it,
-    /// and clicking the time shows only the response. Other answers use `show`.
-    func showFRQAnswer(_ text: String) {
-        answer = text
-        setAnswerView(text, small: true)
-        hasLongAnswer = true
-        answerIsLong = true
-        answerUntil = nil
-        letterAnswer = nil
-        tick()
-    }
-
-    func show(_ text: String) {
-        answer = text
-        hasLongAnswer = false
-        answerIsLong = false
-        setAnswerView(text)
+    /// Shows an answer. Multiple-choice letters go inside AM/PM ("7:51 PBM") for a few
+    /// seconds; anything else leaves the time alone and is only shown in the menu.
+    /// `all` lists every visible question's answer ("3. B\n4. D") for the menu.
+    func showAnswer(_ text: String, all: String) {
+        let full = all.isEmpty ? text : all
+        answer = full
+        setAnswerView(full)
         answerUntil = Date().addingTimeInterval(answerSeconds)
-        // A multiple-choice letter goes inside AM/PM ("7:51 PBM") so the time stays.
-        letterAnswer = Self.choiceLetter(in: text)
-        if let letterAnswer, let title = timeWithLetter(letterAnswer) {
-            item.button?.title = title
-        } else {
-            letterAnswer = nil
-            item.button?.title = shortVersion(of: text)
-        }
+        letterAnswer = Self.choiceLetters(in: text)
         // The Touch Bar only ever shows answers of 3 characters or less.
         touchBar.showAnswer(text)
+        tick()
         watchForOption()
     }
 
-    /// The letter if the answer is just a multiple-choice letter, like "B", "b)", "(C)" or "D.".
-    static func choiceLetter(in text: String) -> String? {
-        let bare = text.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "()[].:")))
-        guard bare.count == 1, let c = bare.first, c.isASCII, c.isLetter else { return nil }
-        return bare.uppercased()
+    /// A status message (key checks, errors, updates): only in the menu, never over the time.
+    func show(_ text: String) {
+        answer = text
+        setAnswerView(text)
+    }
+
+    /// The letters if the answer is just multiple-choice letters, like "B", "b)", "(C)", "D.",
+    /// "AC" or "A, C". Several letters must be different, in order, and between A and H.
+    static func choiceLetters(in text: String) -> String? {
+        let separators = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "()[].:,;&/"))
+        let bare = String(text.unicodeScalars.filter { !separators.contains($0) }.map(Character.init))
+        guard let first = bare.first, bare.allSatisfy({ $0.isASCII && $0.isLetter }) else { return nil }
+        if bare.count == 1 { return String(first).uppercased() }
+        let letters = Array(bare)
+        guard letters.count <= 5,
+              letters.allSatisfy({ $0 >= "A" && $0 <= "H" }),
+              zip(letters, letters.dropFirst()).allSatisfy({ $0 < $1 })
+        else { return nil }
+        return bare
     }
 
     /// The current time with the letter between the two letters of AM/PM,
@@ -193,27 +178,21 @@ final class MenuBarClock: NSObject, NSMenuDelegate {
 
     private func tick() {
         if let answerUntil, Date() < answerUntil {
-            // Keep the clock running while a letter sits in AM/PM.
-            if let letterAnswer, let title = timeWithLetter(letterAnswer) {
-                item.button?.title = title
-            }
             touchBar.update()
-            return
+        } else {
+            answerUntil = nil
+            letterAnswer = nil
+            // The Touch Bar goes back to blank: no ✎ · marks.
+            touchBar.clearAnswer()
         }
-        answerUntil = nil
-        letterAnswer = nil
-        // The Touch Bar goes back to just the time: no date, no ✎ ⋯ · ✓ marks.
-        touchBar.clearAnswer()
         let time = formatter.string(from: Date())
-        item.button?.title = isListening ? time + " ✎" : isRecording ? time + " ⋯" : isThinking ? time + " ·"
-            : hasLongAnswer ? time + " ✓" : time
-    }
-
-    /// The first line of the answer, cut to fit the menu bar.
-    private func shortVersion(of text: String) -> String {
-        let firstLine = text.split(separator: "\n").first.map(String.init) ?? text
-        let trimmed = firstLine.trimmingCharacters(in: .whitespaces)
-        return trimmed.count > maxChars ? String(trimmed.prefix(maxChars - 1)) + "…" : trimmed
+        if let letterAnswer {
+            // The clock keeps running while the letters sit in AM/PM
+            // (a 24-hour clock has no AM/PM, so the letters show on their own).
+            item.button?.title = timeWithLetter(letterAnswer) ?? letterAnswer
+        } else {
+            item.button?.title = isListening ? time + " ✎" : isThinking ? time + " ·" : time
+        }
     }
 
     private func buildMenu() {
@@ -225,7 +204,7 @@ final class MenuBarClock: NSObject, NSMenuDelegate {
         menu.addItem(copyItem)
         menu.addItem(.separator())
 
-        let watch = NSMenuItem(title: "Answer Screenshots", action: #selector(toggleWatching(_:)), keyEquivalent: "")
+        let watch = NSMenuItem(title: "Answer on ⌘ Tap", action: #selector(toggleWatching(_:)), keyEquivalent: "")
         watch.target = self
         watch.state = .on
         menu.addItem(watch)
@@ -259,25 +238,17 @@ final class MenuBarClock: NSObject, NSMenuDelegate {
         item.menu = menu
     }
 
-    /// Opening the menu counts as reading the answer, so the ✓ goes away.
     nonisolated func menuWillOpen(_ menu: NSMenu) {
         MainActor.assumeIsolated {
-            self.hasLongAnswer = false
-            self.tick()
-            // A long answer opens on its own, with nothing under it;
-            // holding ⌥ Option while clicking brings back the whole menu.
-            let onlyAnswer = self.answerIsLong && !Self.isOptionDown
-            for item in menu.items where item !== self.answerItem {
-                item.isHidden = onlyAnswer || (item === self.copyItem && self.answer == nil)
-            }
+            self.copyItem.isHidden = self.answer == nil
         }
     }
 
-    /// Shows the full answer as small wrapping text at the top of the menu.
-    private func setAnswerView(_ text: String, small: Bool = false) {
-        let width: CGFloat = small ? 280 : 300
+    /// Shows the full answer as wrapping text at the top of the menu.
+    private func setAnswerView(_ text: String) {
+        let width: CGFloat = 300
         let label = NSTextField(wrappingLabelWithString: text)
-        label.font = small ? NSFont.systemFont(ofSize: NSFont.smallSystemFontSize) : NSFont.menuFont(ofSize: 0)
+        label.font = NSFont.menuFont(ofSize: 0)
         label.isSelectable = true
         let height = label.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: width, height: 10_000)).height ?? 20
         label.frame = NSRect(x: 14, y: 4, width: width, height: height)
